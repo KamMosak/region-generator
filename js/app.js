@@ -5,6 +5,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const TYPE_COLOR = { normal: '#a0a29f', fire: '#f0803c', water: '#4d90d5', grass: '#63bb5b', electric: '#f3d23b', ice: '#74cec0', fighting: '#ce4069', poison: '#ab6ac8', ground: '#d97746', flying: '#92aade', psychic: '#f97176', bug: '#90c12c', rock: '#c7b78b', ghost: '#5269ac', dragon: '#0a6dc4', dark: '#5a5366', steel: '#5a8ea1', fairy: '#ec8fe6' };
 const darkText = new Set(['normal', 'fire', 'grass', 'electric', 'ice', 'ground', 'flying', 'psychic', 'bug', 'rock', 'fairy', 'water', 'poison', 'steel']);
 const BIOME = { grass: 'Grassland', savanna: 'Savanna', forest: 'Forest', taiga: 'Snowy pine forest', jungle: 'Jungle', swamp: 'Swamp', desert: 'Desert', badland: 'Badlands', mountain: 'Mountain', volcano: 'Volcanic', snow: 'Snowfield', beach: 'Coast', sea: 'Sea', fresh: 'Waterside' };
+const MOVES_FILE = document.currentScript.dataset.moves; // versioned address, see tools/stamp.mjs
 let region = null, selected = 0;
 
 // ---------- Small pieces ----------
@@ -144,7 +145,7 @@ const bulbapedia = id => `https://bulbapedia.bulbagarden.net/wiki/${encodeURICom
 let learnReady;
 const loadMoves = () => learnReady ??= new Promise((ok, fail) => {
   const tag = document.createElement('script');
-  tag.src = 'js/data/moves.js'; tag.onload = ok;
+  tag.src = MOVES_FILE; tag.onload = ok;
   tag.onerror = () => { learnReady = undefined; tag.remove(); fail(new Error('moves.js did not load')); };
   document.head.append(tag);
 });

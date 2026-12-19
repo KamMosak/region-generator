@@ -25,6 +25,7 @@ Or open `index.html` in a browser. There is nothing to install and no build step
 
 - **Add a real-world base:** copy a `B(...)` block in `js/data/regions.js`.
 - **Move a Pokémon to another biome:** edit `tools/habitats.mjs`, then run `node tools/build-data.mjs`. This also updates the data and learnsets from PokéAPI and downloads missing sprites.
+- **After changing anything in `js/` or `css/`:** run `npm run stamp`. It updates the version tags in `index.html`, so visitors never get a mix of old and new files.
 - **Run the tests:** `node --test`
 
 Editing the data or generator changes what existing seeds and shared links produce.
