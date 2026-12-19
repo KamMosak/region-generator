@@ -255,11 +255,17 @@ $('dexSearch').oninput = $('dexType').onchange = $('dexFinal').onchange = render
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(location.href); toast('Link copied.'); } catch { toast('Copy the address from your browser bar.'); } };
 $('saveText').onclick = () => download(new Blob([RG.toText(region)], { type: 'text/plain' }), `${region.name}-region.txt`);
 $('saveMap').onclick = async () => { await document.fonts.load('400 60px "Jersey 20"').catch(() => {}); RG.mapImage(region, $('terrain')).toBlob(b => download(b, `${region.name}-map.png`)); };
-addEventListener('popstate', () => show(readAddress(), true));
+addEventListener('popstate', () => {
+  // An address without a seed is not a region: keep the one on screen instead of making a new one.
+  if (!new URLSearchParams(location.hash.slice(1)).get('seed')) return history.replaceState(null, '', address(region.options));
+  show(readAddress(), true);
+});
 
 document.addEventListener('click', e => {
   if (!e.target.closest('#options')) $('options').open = false;
   if (e.target === $('mon')) return $('mon').close(); // click on the backdrop
+  const jump = e.target.closest('[data-jump]');
+  if (jump) return $(jump.dataset.jump).scrollIntoView();
   const rolled = e.target.closest('[data-roll]');
   if (rolled) return rollPart(rolled);
   const tab = e.target.closest('[data-tab]');
