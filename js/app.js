@@ -14,8 +14,8 @@ const sprite = (id, size = 72) => `<img src="assets/sprites/${id}.png" alt="" wi
 // A die that rolls one part again; only shown while "Randomise parts" is on. Keys are explained in js/edits.js.
 const DIE = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="3"/><circle cx="6.5" cy="6.5" r="1.7"/><circle cx="13.5" cy="13.5" r="1.7"/><circle cx="13.5" cy="6.5" r="1.7"/><circle cx="6.5" cy="13.5" r="1.7"/></svg>';
 const die = (key, label, word = '') => region.rolls.has(key) ? `<button type="button" class="die${word ? ' wide' : ''}" data-roll="${key}" aria-label="Randomise ${esc(label)}" title="Randomise ${esc(label)}">${DIE}${word ? `<span>${esc(word)}</span>` : ''}</button>` : '';
-const slot = (key, id, note, size) => `<span class="slot">${mon(id, note, size)}${die(key, region.nameOf(id))}</span>`;
-const mon = (id, note = '', size) => `<button type="button" class="mon" data-mon="${id}">${sprite(id, size)}<b>${esc(region.nameOf(id))}</b>${note ? `<small>${esc(note)}</small>` : ''}</button>`;
+const slot = (key, id, note, size, extra) => `<span class="slot">${mon(id, note, size, extra)}${die(key, region.nameOf(id))}</span>`;
+const mon = (id, note = '', size, extra = '') => `<button type="button" class="mon" data-mon="${id}">${sprite(id, size)}<b>${esc(region.nameOf(id))}</b>${note ? `<small>${esc(note)}</small>` : ''}${extra ? `<small class="from">${esc(extra)}</small>` : ''}</button>`;
 const party = (team, key) => `<div class="party">${team.map((m, i) => slot(`${key}.m${i}`, m.id, `Lv. ${m.level}`, 64)).join('')}${die(key + '.team', 'the whole team', 'Team')}</div>`;
 const starterRow = (note, size) => `<div class="party">${region.starters.map((id, i) => slot('S' + i, id, note, size)).join('')}</div>`;
 const link = p => `<button type="button" class="link" data-place="${p.i}">${esc(p.name)}</button>`;
@@ -30,6 +30,10 @@ const notes = p => [
   p.event && `<li><b>Story</b> ${esc(p.event)}${die(p.key + '.event', 'this story moment')}</li>`,
   ...(p.legends ?? []).map(l => `<li class="gold"><b>Legendary</b> ${withMons('{} waits here at Lv. ' + l.level + '.', [l.id])}${die('L' + region.legends.findIndex(x => x.id === l.id), region.nameOf(l.id))}</li>`),
 ].filter(Boolean).join('');
+// Rival and villain battles. A die here rolls that Pokémon for every battle it appears in.
+const squad = (t, size = 64) => `<div class="party">${t.team.map(m => slot(m.roll, m.id, `Lv. ${m.level}`, size, m.isNew && m.from ? 'from ' + m.from.name : '')).join('')}${t.roll ? die(t.roll, 'the whole team', 'Team') : ''}</div>`;
+const battles = p => p.battles.map(b => `<div class="battle ${b.kind === 'rival' ? 'rival' : 'crew'}"><h4>${esc(b.title)}</h4><p>${esc(b.text)}</p><div class="wilds">${b.teams.map(t => `<div>${b.teams.length > 1 ? `<h5>${esc(t.label)}</h5>` : ''}${squad(t)}</div>`).join('')}</div></div>`).join('');
+const meets = list => list.map(b => `<li><p>${link(b.place)}</p><div class="wilds">${b.teams.map(t => `<div>${b.teams.length > 1 ? `<h5>${esc(t.label)}</h5>` : ''}${squad(t, 56)}</div>`).join('')}</div></li>`);
 const where = p => p.real ? ` <span class="real">Based on ${esc(p.real)}.</span>` : '';
 const facts = p => [p.kind === 'dungeon' ? p.label : BIOME[p.biome], p.weather, p.optional && 'Optional', p.wild.length && `Lv. ${Math.min(...p.wild.map(w => w.min))} to ${Math.max(...p.wild.map(w => w.max))}`].filter(Boolean).map(f => `<span>${esc(f)}</span>`).join('') + die(p.key + '.weather', 'the weather', 'Weather');
 const about = p => `<p>${esc(p.text)}.${where(p)}${die(p.key + '.text', 'the description')}</p>`;
@@ -62,7 +66,7 @@ function select(i, keepScroll) {
     ${p.gym ? `<div class="gymbox"><h3>${gymTitle(p.gym)}</h3>${gymLine(p.gym)}${party(p.gym.team, p.key)}</div>` : ''}
     ${p.kind === 'league' ? `<p>Face ${region.elite.map(e => `${esc(e.name)} ${chip(e.type)}`).join(', ')} and then Champion ${esc(region.champion.name)}.</p>` : ''}
     ${selected === 0 ? `<h4>Choose your partner</h4>${starterRow('', 88)}<p>${esc(region.professor.name)} runs the lab here.</p>` : ''}
-    ${notes(p) ? `<ul class="notes">${notes(p)}</ul>` : ''}${wild(p)}</div>
+    ${notes(p) ? `<ul class="notes">${notes(p)}</ul>` : ''}${battles(p)}${wild(p)}</div>
     ${region.rolls.has(p.key) ? `<button type="button" class="reroll" data-roll="${p.key}">${DIE} Randomise this ${p.kind === 'route' ? 'route' : p.kind === 'town' ? 'town' : 'place'}</button>` : ''}`;
   $('spot').querySelector('.inner').scrollTop = at;
 }
@@ -94,10 +98,16 @@ function render(same) {
 
   patch($('cast'), [`
     <article><h3>${esc(professor.name)}${die('PR', 'the professor')}</h3><p>The regional professor studies ${esc(professor.field)} and ${esc(professor.quirk)}. Your first choice is between these three:</p>${starterRow('', 88)}</article>`, `
-    <article><h3>${esc(rival.name)}, your rival${die('RV.who', 'your rival')}</h3><p>${esc(cap(rival.about))}. Starts with ${withMons('{}', [rival.starter])}, and brings this team to the last battle before the League:</p>${party(rival.team, 'RV')}</article>`, `
-    <article><h3>${esc(villains.name)}${die('VT.who', 'the villain team')}</h3><p>Led by ${esc(villains.boss)}, who ${esc(villains.goal)}. You will know them by their ${esc(villains.style)}. Hideout: ${link(villains.hideout)}. Showdown: ${link(villains.showdown)}.</p>${party(villains.team, 'VT')}</article>`]);
+    <article><h3>${esc(rival.name)}, your rival${die('RV.who', 'your rival')}</h3><p>${esc(cap(rival.about))}. Starts with ${withMons('{}', [rival.starter])}. You battle ${g.battles.filter(b => b.kind === 'rival').length} times. Everything on the team was caught on the way there:</p><ol class="meets">${meets(g.battles.filter(b => b.kind === 'rival')).join('')}</ol></article>`]);
 
-  patch($('steps'), g.places.map(p => `<li><div class="who"><div class="named"><button type="button" class="stop" data-place="${p.i}">${tag(p)}<b>${esc(p.name)}</b></button>${die(p.key + '.name', 'the name')}</div><p class="facts">${facts(p)}</p>${about(p)}${die(p.key, 'everything here', p.kind === 'route' ? 'Whole route' : p.kind === 'town' ? 'Whole town' : 'Whole place')}</div><div class="what">${p.gym ? `<p class="gymnote">${gymTitle(p.gym)}</p>` : ''}${p.i === 0 ? starterRow('Starter', 64) : ''}${notes(p) ? `<ul class="notes">${notes(p)}</ul>` : ''}${wild(p)}</div></li>`));
+  $('crewName').textContent = villains.name;
+  $('crewAbout').innerHTML = `<p>Led by ${esc(villains.boss)}, who ${esc(villains.goal)}. You will know them by their ${esc(villains.style)}. Hideout: ${link(villains.hideout)}. Showdown: ${link(villains.showdown)}.${die('VT.who', 'the boss, name and goal')}</p>${die('VT', 'the whole villain team', 'Everything about them')}`;
+  const boss = g.battles.find(b => b.kind === 'boss'), minis = g.battles.filter(b => b.kind === 'admin');
+  patch($('crewCards'), [`<article class="card"><header style="--type:#d8322f"><h3>${esc(villains.boss)}</h3><p>Boss</p></header><div><p class="at">${link(boss.place)}</p><p>${esc(boss.text)}</p>${squad(boss.teams[0])}</div></article>`,
+    ...minis.map(b => { const n = g.admins.findIndex(x => x.place === b.place), x = g.admins[n]; return `<article class="card"><header style="--type:#7a5bb5"><h3>${esc(x.name)}${die(`A${n}.who`, 'this admin')}</h3><p>Miniboss</p></header><div><p class="at">${link(b.place)}</p><p>${esc(cap(x.about))}.</p>${squad(b.teams[0])}</div></article>`; })]);
+  patch($('gruntList'), meets(g.battles.filter(b => b.kind === 'grunts')));
+
+  patch($('steps'), g.places.map(p => `<li><div class="who"><div class="named"><button type="button" class="stop" data-place="${p.i}">${tag(p)}<b>${esc(p.name)}</b></button>${die(p.key + '.name', 'the name')}</div><p class="facts">${facts(p)}</p>${about(p)}${die(p.key, 'everything here', p.kind === 'route' ? 'Whole route' : p.kind === 'town' ? 'Whole town' : 'Whole place')}</div><div class="what">${p.gym ? `<p class="gymnote">${gymTitle(p.gym)}</p>` : ''}${p.i === 0 ? starterRow('Starter', 64) : ''}${notes(p) ? `<ul class="notes">${notes(p)}</ul>` : ''}${battles(p)}${wild(p)}</div></li>`));
 
   patch($('gymCards'), g.gyms.map(y => trainerCard(y, y.town.key, `${chip(y.type)}${die(y.town.key + '.type', 'the gym type and team')} ${esc(y.badge)}`, `<p class="at">${link(y.town)}</p>${gymLine(y)}`)));
   patch($('eliteCards'), g.elite.map((e, i) => trainerCard(e, 'E' + i, chip(e.type) + die(`E${i}.type`, 'the type and team'), `<p>${esc(cap(e.job))} who ${esc(e.quirk)}.</p>`)));

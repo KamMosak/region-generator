@@ -17,6 +17,7 @@ RG.rng = (...parts) => {
   for (let i = 0; i < 4; i++) next();
   const r = {
     next,
+    fork: name => RG.rng(...parts, name), // a separate stream, so adding rolls here never shifts the others
     int: (lo, hi) => lo + Math.floor(next() * (hi - lo + 1)),
     chance: p => next() < p,
     pick: list => list[Math.floor(next() * list.length)],

@@ -12,6 +12,7 @@ Or open `index.html` in a browser. There is nothing to install and no build step
 | --- | --- |
 | `js/map.js` | Seeded randomness, terrain, rivers, town sites and roads |
 | `js/generator.js` | Wild Pokémon, gyms, teams, forms, legendaries, text export |
+| `js/story.js` | Rival and villain battles: where they happen and how the teams grow |
 | `js/edits.js` | Randomising single parts of a region, and how those edits are written in links |
 | `js/draw.js` | Paints the map and the saved image |
 | `js/app.js`, `css/style.css` | The page |

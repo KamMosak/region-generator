@@ -394,25 +394,23 @@ RG.generate = (options = {}) => {
   const champion = { name: names.pop(), about: rPeople.pick(TX.champions), level: 62, team: lineUp(team(62, 6, (id, out) => varied(id, out) * (dex.get(id).rare ? 3 : 1)), 62) };
   const rivalPick = rPeople.pick(starters), rivalFinal = grow(rivalPick, 60, rPeople, 1);
   onTeams.set(rivalFinal, 99);
-  const rival = { name: names.pop(), about: rPeople.pick(TX.rivals), starter: rivalPick, team: [...lineUp(team(50, 4, (id, out) => rootOf(id) === rootOf(rivalPick) ? 0 : varied(id, out)), 50), { id: rivalFinal, level: 52 }] };
+  const rival = { name: names.pop(), about: rPeople.pick(TX.rivals), starter: rivalPick, team: [...lineUp(team(50, 4, (id, out) => rootOf(id) === rootOf(rivalPick) ? 0 : varied(id, out)), 54), { id: rivalFinal, level: 56 }], level: 54 };
   const tree = rPeople.pick(words(TX.trees));
   const professor = { name: `Professor ${tree}`, field: rPeople.pick(TX.profFields), quirk: rPeople.pick(TX.profQuirks) };
   const shades = rng => rng.shuffle(['dark', 'poison', 'steel', 'ghost', 'fire', 'psychic']).slice(0, 2), shade = shades(rPeople);
   const teamName = rPeople.pick(words(TX.teams).filter(t => !name.includes(t)));
   const hideout = rPeople.pick(dungeons.filter(d => d !== finalLair && d.stage > 2)) ?? finalLair;
+  const bossLevel = Math.max(47, finalLair.level + 3);
   const villains = {
+    level: bossLevel,
     name: `Team ${teamName}`, boss: names.pop(), goal: fill(rPeople.pick(TX.teamGoals), { '': dex.get(cover[0])?.name ?? 'an ancient power' }), style: rPeople.pick(TX.teamStyles),
-    shade, hideout, showdown: finalLair, team: lineUp(team(47, 5, id => typesOf(id).some(t => shade.includes(t)) ? 1 : .02), 47),
+    shade, hideout, showdown: finalLair, team: lineUp(team(47, 5, id => typesOf(id).some(t => shade.includes(t)) ? 1 : .02), bossLevel),
   };
-  const rEvent = R('events'), events = rEvent.shuffle(TX.events);
-  const stops = places.filter(p => p.kind === 'route' && p.road.kind === 'main' && p.stage > .5);
-  for (let i = 0; i < 5; i++) { const p = stops[Math.floor((i + .5) / 5 * stops.length)]; if (p && !p.event) p.event = fill(events[i % events.length], { team: teamName, legend: dex.get(cover[0])?.name ?? 'an ancient power' }); }
   const storyEvents = () => {
     hideout.event = `${villains.name} runs its hideout here.`;
     finalLair.event = `The showdown with ${villains.boss}, boss of ${villains.name}, happens here.`;
   };
   storyEvents();
-  crews = () => [...gyms, ...elite, champion, rival, villains];
 
   const g = {
     options: { ...opt, gens }, seed: opt.seed, name, adjective, base, map, places, towns, routes, dungeons, starters, forms, formLines, gyms, elite, champion, rival, professor, villains, legends, pokedex,
@@ -420,12 +418,17 @@ RG.generate = (options = {}) => {
     family: id => lineOf(rootOf(id)), theme,
   };
   // Single parts the user rolled again, on top of the seed. See js/edits.js.
-  g.edit = RG.makeRoller(g, {
-    dex, TX, typesOf, rootOf, lineOf, words, fill, pool, wildRoots, fossils, townWords, makeName, adjectiveOf, nameTown, pickStarter, makeForm, retype, gymFit, wildFor, repopulate, slot,
+  const tools = {
+    // Picks a team without counting it as "already used", so other trainers choose as they did before.
+    quietly: fn => { const before = new Map(onTeams), out = fn(); onTeams.clear(); before.forEach((n, id) => onTeams.set(id, n)); return out; },
+    dex, TX, nextOf, prevOf, typesOf, rootOf, lineOf, words, fill, pool, wildRoots, fossils, townWords, makeName, adjectiveOf, nameTown, pickStarter, makeForm, retype, gymFit, wildFor, repopulate, slot,
     special, grow, levelAt, team, lineUp, shades, storyEvents, buildDex, battlers: () => battlers,
     coverName: () => dex.get(legends[0]?.id)?.name ?? 'an ancient power',
     realFor: p => p.kind === 'town' ? base.cities.filter(c => cityFits(c, p)) : base.marks.filter(m => markFits(m, p)),
-  });
+  };
+  tools.story = RG.makeStory(g, tools);
+  crews = () => [...gyms, ...elite, champion, rival, villains, ...tools.story.crews()];
+  g.edit = RG.makeRoller(g, tools);
   opt.edits.forEach(g.edit);
   return g;
 };
@@ -436,8 +439,9 @@ RG.toText = g => {
   const team = t => t.map(m => `${n(m.id)} (Lv. ${m.level})`).join(', ');
   out.push(`THE ${g.name.toUpperCase()} REGION`, `Loosely based on ${g.base.name}. Seed: ${g.seed}`, '');
   out.push('CHARACTERS', `${g.professor.name} studies ${g.professor.field} and ${g.professor.quirk}.`, `Starters: ${g.starters.map(n).join(', ')}`,
-    `Rival: ${g.rival.name}, ${g.rival.about}. Starts with ${n(g.rival.starter)}. Final team: ${team(g.rival.team)}`,
-    `${g.villains.name}, led by ${g.villains.boss}, ${g.villains.goal}. Uniform: ${g.villains.style}. Boss team: ${team(g.villains.team)}`, '', 'THE JOURNEY');
+    `Rival: ${g.rival.name}, ${g.rival.about}. Starts with ${n(g.rival.starter)}.`,
+    `${g.villains.name}, led by ${g.villains.boss}, ${g.villains.goal}. Uniform: ${g.villains.style}.`,
+    ...g.admins.map(a => `Admin ${a.name}, ${a.about}.`), 'All rival and villain battles are listed where they happen.', '', 'THE JOURNEY');
   for (const p of g.places) {
     out.push('', `[${p.code}] ${p.name}${p.optional ? ' (optional)' : ''}`, `  ${p.text}${p.real ? ` (based on ${p.real})` : ''}.`);
     if (p.weather) out.push(`  Weather: ${p.weather}`);
@@ -446,6 +450,7 @@ RG.toText = g => {
     if (p.gift) out.push(`  Gift: ${fill(p.gift.text, { '': p.gift.ids.map(n).join(' or ') })}`);
     if (p.special) out.push(`  One-off: ${fill(p.special.text, { '': n(p.special.id) })} (Lv. ${p.special.level})`);
     if (p.event) out.push(`  Story: ${p.event}`);
+    for (const b of p.battles) out.push(`  ${b.title}: ${b.text}`, ...b.teams.map(t => `    ${t.label}: ${team(t.team)}`), ...b.teams.flatMap(t => t.team).filter(m => m.isNew && m.from).map(m => `    New: ${n(m.id)}, caught at ${m.from.name}`));
     for (const l of p.legends ?? []) out.push(`  Legendary: ${n(l.id)} (Lv. ${l.level})`);
   }
   out.push('', 'ELITE FOUR', ...g.elite.map(e => `${e.name} (${cap(e.type)}): ${team(e.team)}`), `Champion ${g.champion.name}, ${g.champion.about}: ${team(g.champion.team)}`);
