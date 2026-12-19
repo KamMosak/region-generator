@@ -1,0 +1,6 @@
+{
+  "name": "region-generator",
+  "private": true,
+  "type": "commonjs",
+  "scripts": { "test": "node --test", "build:data": "node tools/build-data.mjs" }
+}

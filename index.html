@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pokémon region generator</title>
+<meta name="description" content="Generate a complete Pokémon region: map, routes, towns, gyms, legendaries and a Pokédex.">
+<link rel="icon" href="assets/sprites/351.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Jersey+20&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="band sea" id="top">
+  <form class="bar" id="controls">
+    <button class="go" id="generate" type="button">Generate new region</button>
+    <label class="field">Based on
+      <select id="base"><option value="">Anywhere in the world</option></select>
+    </label>
+    <details class="options" id="options">
+      <summary>Options</summary>
+      <div class="sheet">
+        <fieldset><legend>Pokémon generations</legend><div id="gens"></div></fieldset>
+        <label class="field">Starters
+          <select id="starters"><option value="official">Official starters</option><option value="any">Any three-stage line</option></select>
+        </label>
+        <label class="check"><input type="checkbox" id="unused"> Skip places the games already used</label>
+        <label class="field">Seed
+          <input id="seed" type="text" maxlength="40" autocomplete="off" spellcheck="false">
+        </label>
+        <p class="hint">The same seed and options always give the same region.</p>
+      </div>
+    </details>
+    <button type="button" id="editing" aria-pressed="false">Randomise parts</button>
+    <span class="actions">
+      <button type="button" id="copy">Copy link</button>
+      <button type="button" id="saveText">Export text</button>
+      <button type="button" id="saveMap">Save map</button>
+    </span>
+  </form>
+  <div class="title"><h1 id="name">Pokémon region generator</h1><span id="nameRoll"></span><p id="basis"></p></div>
+  <div class="changes" id="changes" hidden><p id="changeText"></p><button type="button" id="undo">Undo</button><button type="button" id="undoAll">Undo all</button></div>
+  <div class="stage">
+    <div class="mapbox">
+      <div class="map" id="map"><canvas id="terrain" role="img"></canvas><svg id="trail" aria-hidden="true"></svg><div id="markers"></div></div>
+      <p class="key"><span><i class="t"></i>Town</span><span><i class="g"></i>Town with gym</span><span><i class="r"></i>Route</span><span><i class="d"></i>Dungeon</span></p>
+    </div>
+    <article class="spot" id="spot" aria-live="polite"></article>
+  </div>
+</header>
+
+<nav class="band jump" aria-label="Sections">
+  <a href="#story">Story</a><a href="#journey">Journey</a><a href="#gyms">Gyms</a><a href="#league">League</a><a href="#forms">Regional forms</a><a href="#legends">Legendaries</a><a href="#dex">Pokédex</a>
+</nav>
+
+<main>
+  <section class="band" id="story"><h2>Your story</h2><div class="cast" id="cast"></div></section>
+  <section class="band field-green" id="journey"><h2>The journey</h2><p class="lead">Every stop in the order you reach it.</p><ol class="steps" id="steps"></ol></section>
+  <section class="band" id="gyms"><h2>Gym leaders</h2><div class="cards" id="gymCards"></div></section>
+  <section class="band dusk" id="league"><h2>The Pokémon League</h2><div class="cards" id="eliteCards"></div><div id="champion"></div></section>
+  <section class="band" id="forms"><h2>Regional forms</h2><p class="lead" id="formsLead"></p><div class="lines" id="formLines"></div></section>
+  <section class="band field-green" id="legends"><h2>Legendary Pokémon</h2><div class="lines" id="legendLines"></div></section>
+  <section class="band" id="dex"><h2>The <span id="dexName"></span> Pokédex</h2>
+    <div class="filters">
+      <label class="field">Search <input type="search" id="dexSearch" placeholder="Name"></label>
+      <label class="field">Type <select id="dexType"><option value="">All types</option></select></label>
+      <label class="check"><input type="checkbox" id="dexFinal"> Fully evolved, no legendaries</label>
+      <output id="dexCount"></output>
+    </div>
+    <ul class="dex" id="dexList"></ul>
+  </section>
+</main>
+<footer class="band sea"><p>A fan-made tool. Pokémon and its sprites belong to Nintendo, Game Freak and The Pokémon Company. Data and sprites from <a href="https://pokeapi.co">PokéAPI</a>. Inspired by <a href="https://theworldofpokemon.com/randomRegionGenerator.html">The World of Pokémon</a>.</p></footer>
+
+<dialog id="mon" aria-labelledby="monName"></dialog>
+<div id="toast" role="status"></div>
+
+<script src="js/data/pokemon.js"></script>
+<script src="js/data/regions.js"></script>
+<script src="js/data/text.js"></script>
+<script src="js/map.js"></script>
+<script src="js/edits.js"></script>
+<script src="js/generator.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
