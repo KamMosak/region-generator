@@ -6,7 +6,8 @@ const TYPE_COLOR = { normal: '#a0a29f', fire: '#f0803c', water: '#4d90d5', grass
 const darkText = new Set(['normal', 'fire', 'grass', 'electric', 'ice', 'ground', 'flying', 'psychic', 'bug', 'rock', 'fairy', 'water', 'poison', 'steel']);
 const BIOME = { grass: 'Grassland', savanna: 'Savanna', forest: 'Forest', taiga: 'Snowy pine forest', jungle: 'Jungle', swamp: 'Swamp', desert: 'Desert', badland: 'Badlands', mountain: 'Mountain', volcano: 'Volcanic', snow: 'Snowfield', beach: 'Coast', sea: 'Sea', fresh: 'Waterside' };
 const MOVES_FILE = document.currentScript.dataset.moves; // versioned address, see tools/stamp.mjs
-let region = null, selected = 0;
+const TEAM_SIZE = 6;
+let region = null, selected = 0, team = [];
 
 // ---------- Small pieces ----------
 const chip = t => `<span class="type" style="background:${TYPE_COLOR[t]};color:${darkText.has(t) ? '#14181c' : '#fff'}">${cap(t)}</span>`;
@@ -15,8 +16,9 @@ const sprite = (id, size = 72) => `<img src="assets/sprites/${id}.png" alt="" wi
 // A die that rolls one part again; only shown while "Randomise parts" is on. Keys are explained in js/edits.js.
 const DIE = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="3"/><circle cx="6.5" cy="6.5" r="1.7"/><circle cx="13.5" cy="13.5" r="1.7"/><circle cx="13.5" cy="6.5" r="1.7"/><circle cx="6.5" cy="13.5" r="1.7"/></svg>';
 const die = (key, label, word = '') => region.rolls.has(key) ? `<button type="button" class="die${word ? ' wide' : ''}" data-roll="${key}" aria-label="Randomise ${esc(label)}" title="Randomise ${esc(label)}">${DIE}${word ? `<span>${esc(word)}</span>` : ''}</button>` : '';
-const slot = (key, id, note, size, extra) => `<span class="slot">${mon(id, note, size, extra)}${die(key, region.nameOf(id))}</span>`;
-const mon = (id, note = '', size, extra = '') => `<button type="button" class="mon" data-mon="${id}">${sprite(id, size)}<b>${esc(region.nameOf(id))}</b>${note ? `<small>${esc(note)}</small>` : ''}${extra ? `<small class="from">${esc(extra)}</small>` : ''}</button>`;
+const plus = id => `<button type="button" class="plus" data-add="${id}" aria-label="Add ${esc(region.nameOf(id))} to my team" title="Add to my team">+</button>`;
+const slot = (key, id, note, size, extra) => mon(id, note, size, extra, die(key, region.nameOf(id)));
+const mon = (id, note = '', size, extra = '', more = '') => `<span class="slot"><button type="button" class="mon" data-mon="${id}">${sprite(id, size)}<b>${esc(region.nameOf(id))}</b>${note ? `<small>${esc(note)}</small>` : ''}${extra ? `<small class="from">${esc(extra)}</small>` : ''}</button>${plus(id)}${more}</span>`;
 const party = (team, key) => `<div class="party">${team.map((m, i) => slot(`${key}.m${i}`, m.id, `Lv. ${m.level}`, 64)).join('')}${die(key + '.team', 'the whole team', 'Team')}</div>`;
 const starterRow = (note, size) => `<div class="party">${region.starters.map((id, i) => slot('S' + i, id, note, size)).join('')}</div>`;
 const link = p => `<button type="button" class="link" data-place="${p.i}">${esc(p.name)}</button>`;
@@ -120,6 +122,7 @@ function render(same) {
 
   $('dexName').textContent = g.name;
   renderDex();
+  renderTeam();
 }
 
 function renderDex() {
@@ -176,6 +179,7 @@ function openMon(id) {
   $('mon').innerHTML = `<form method="dialog"><button aria-label="Close">✕</button></form>
     <div class="face">${sprite(id, 144)}</div><h2 id="monName">${esc(region.nameOf(id))}</h2>
     <p class="center">${e ? `#${String(e.no).padStart(3, '0')} ` : ''}${chips(id)}</p>
+    <p class="center"><button type="button" class="join" data-add="${id}">+ Add to my team</button></p>
     ${was ? `<p class="center">Normally ${was.map(cap).join(' and ')}.</p>` : ''}
     <dl class="size"><div><dt>Height</dt><dd>${heightOf(p.height)}</dd></div><div><dt>Weight</dt><dd>${weightOf(p.weight)}</dd></div></dl>
     <p class="center"><a class="out" href="${bulbapedia(id)}" target="_blank" rel="noopener">${esc(p.name)} on Bulbapedia ↗</a></p>
@@ -185,6 +189,43 @@ function openMon(id) {
   if (!$('mon').open) $('mon').showModal();
   $('mon').scrollTop = 0;
   loadMoves().then(() => { if (openId === id) showMoves(id); }, () => { if (openId === id) $('monMoves').innerHTML = '<p>The move list could not be loaded. Check that js/data/moves.js exists, then open this again.</p>'; });
+}
+
+// ---------- My team: up to six Pokémon, saved in this browser for each region ----------
+const readJson = key => { try { return JSON.parse(localStorage.getItem(key)) ?? {}; } catch { return {}; } };
+const writeJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage may be blocked */ } };
+const asLevel = n => Math.min(100, Math.max(1, Math.round(+n) || 1));
+const loadTeam = () => {
+  const saved = readJson('region-teams')[core(region.options)];
+  return Array.isArray(saved) ? saved.filter(m => RG.DEX.has(m?.id)).slice(0, TEAM_SIZE).map(m => ({ id: m.id, level: asLevel(m.level) })) : [];
+};
+function saveTeam() {
+  const { [core(region.options)]: _, ...others } = readJson('region-teams');
+  writeJson('region-teams', team.length ? { ...others, [core(region.options)]: team } : others);
+}
+function renderTeam() {
+  $('teamCount').textContent = $('teamTally').textContent = `${team.length}/${TEAM_SIZE}`;
+  $('teamEmpty').hidden = team.length > 0;
+  $('teamList').innerHTML = team.map(({ id, level }, i) => {
+    const name = esc(region.nameOf(id));
+    return `<li><button type="button" class="pic" data-mon="${id}" aria-label="About ${name}">${sprite(id, 64)}</button><div><b>${name}</b><p>${chips(id)}</p><div class="level"><button type="button" data-lift="-1" data-member="${i}" aria-label="Lower ${name}’s level">−</button><label>Lv. <input type="number" min="1" max="100" value="${level}" data-member="${i}" aria-label="${name}’s level"></label><button type="button" data-lift="1" data-member="${i}" aria-label="Raise ${name}’s level">+</button></div></div><button type="button" class="drop" data-drop="${i}" aria-label="Remove ${name} from my team" title="Remove">✕</button></li>`;
+  }).join('');
+}
+function joinTeam(id) {
+  const name = region.nameOf(id);
+  if (team.length >= TEAM_SIZE) return toast(`Your team is full. Remove a Pokémon to make room for ${name}.`);
+  team.push({ id, level: 1 });
+  saveTeam(); renderTeam();
+  toast(`${name} joined your team.`);
+}
+function setLevel(i, level) {
+  team[i].level = asLevel(level);
+  $('teamList').querySelector(`input[data-member="${i}"]`).value = team[i].level;
+  saveTeam();
+}
+function openTeam(on) {
+  $('team').hidden = !on; $('teamOpen').hidden = on;
+  document.body.classList.toggle('team-open', on);
 }
 
 // ---------- Options live in the address, so every region has a link ----------
@@ -209,6 +250,7 @@ function show(o, replace) {
   region = RG.generate(o);
   o = region.options;
   const same = before === core(o);
+  if (!same) team = loadTeam();
   $('seed').value = o.seed; $('base').value = RG.BASES.some(b => b.key === o.base) ? o.base : ''; $('starters').value = o.starters; $('unused').checked = o.unused;
   for (const box of $('gens').querySelectorAll('input')) box.checked = o.gens.includes(+box.value);
   try { localStorage.setItem('region-options', JSON.stringify({ base: o.base, gens: o.gens.join(''), starters: o.starters, unused: o.unused })); } catch { /* not essential */ }
@@ -231,7 +273,8 @@ function rollPart(button) {
 const undo = all => show({ ...region.options, edits: all ? [] : region.edits.slice(0, -1) });
 
 let toastTimer;
-function toast(text) { $('toast').textContent = text; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2400); }
+// Shown as a popover so that it also appears above an open Pokémon popup.
+function toast(text) { $('toast').hidePopover(); $('toast').showPopover(); $('toast').textContent = text; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidePopover(), 2400); }
 function download(blob, file) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 
 // ---------- Wiring ----------
@@ -256,6 +299,20 @@ $('dexSearch').oninput = $('dexType').onchange = $('dexFinal').onchange = render
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(location.href); toast('Link copied.'); } catch { toast('Copy the address from your browser bar.'); } };
 $('saveText').onclick = () => download(new Blob([RG.toText(region)], { type: 'text/plain' }), `${region.name}-region.txt`);
 $('saveMap').onclick = async () => { await document.fonts.load('400 60px "Jersey 20"').catch(() => {}); RG.mapImage(region, $('terrain')).toBlob(b => download(b, `${region.name}-map.png`)); };
+$('teamOpen').onclick = () => { openTeam(true); writeJson('region-team-open', true); $('teamClose').focus(); };
+$('teamClose').onclick = () => { openTeam(false); writeJson('region-team-open', false); $('teamOpen').focus(); };
+$('teamList').onchange = e => setLevel(+e.target.dataset.member, e.target.value || team[e.target.dataset.member].level);
+$('teamList').onclick = e => {
+  if (e.target.matches('input')) return e.target.select(); // a new level can be typed straight over the old one
+  const { lift, member, drop } = e.target.closest('button')?.dataset ?? {};
+  if (lift) setLevel(+member, team[member].level + +lift);
+  if (drop) {
+    team.splice(+drop, 1); saveTeam(); renderTeam();
+    ($('teamList').querySelector(`[data-drop="${Math.min(drop, team.length - 1)}"]`) ?? $('teamClose')).focus();
+  }
+};
+// Reopen the sidebar where it sits beside the page; on small screens it would cover it.
+if (readJson('region-team-open') === true && matchMedia('(min-width: 1100px)').matches) openTeam(true);
 addEventListener('popstate', () => {
   // An address without a seed is not a region: keep the one on screen instead of making a new one.
   if (!new URLSearchParams(location.hash.slice(1)).get('seed')) return history.replaceState(null, '', address(region.options));
@@ -267,6 +324,8 @@ document.addEventListener('click', e => {
   if (e.target === $('mon')) return $('mon').close(); // click on the backdrop
   const jump = e.target.closest('[data-jump]');
   if (jump) return $(jump.dataset.jump).scrollIntoView();
+  const joins = e.target.closest('[data-add]');
+  if (joins) return joinTeam(+joins.dataset.add);
   const rolled = e.target.closest('[data-roll]');
   if (rolled) return rollPart(rolled);
   const tab = e.target.closest('[data-tab]');

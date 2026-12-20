@@ -16,7 +16,7 @@ img { image-rendering: pixelated; max-width: 100%; }
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid #ffb100; outline-offset: 2px; }
-.band { padding: clamp(28px, 4vw, 56px) max(16px, calc((100vw - 1240px) / 2), 3vw); }
+.band { padding: clamp(28px, 4vw, 56px) max(16px, calc((100% - 1240px) / 2), 3%); }
 .sea { background: var(--sea); color: #fff; } .field-green { background: var(--green); }
 .lead { margin: 6px 0 0; color: var(--soft); }
 
@@ -78,6 +78,18 @@ h1 { font-size: clamp(42px, 6vw, 66px); }
 .changes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; } .changes[hidden] { display: none; } .changes p { font-weight: 600; } .changes button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 6px; background: rgb(255 255 255 / .16); color: #fff; font-weight: 600; } .changes button[hidden] { display: none; } .changes button:hover { background: rgb(255 255 255 / .28); }
 @media (pointer: coarse) { .editing .die { min-width: 36px; height: 36px; } .editing .slot .die { width: 34px; height: 34px; } }
 
+/* My team */
+.plus { position: absolute; top: 0; left: 0; width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--ink); font: 600 18px/1 Figtree, "Segoe UI", sans-serif; display: grid; place-items: center; } .plus:hover, .join:hover { background: var(--red); border-color: var(--red); color: #fff; }
+.join { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 6px; background: none; font-weight: 600; }
+.team-open-button { position: fixed; right: 16px; bottom: 16px; z-index: 25; min-height: 48px; padding: 0 18px; border: 2px solid #fff; border-radius: 24px; background: var(--red); color: #fff; font-weight: 600; box-shadow: 0 4px 14px rgb(0 0 0 / .35); } .team-open-button:hover { background: #b82623; } .team-open-button[hidden] { display: none; }
+.team { position: fixed; z-index: 30; top: 0; right: 0; bottom: 0; width: min(300px, 88vw); overflow-y: auto; overscroll-behavior: contain; background: var(--card); border-left: 1px solid var(--line); box-shadow: 0 0 32px rgb(0 0 0 / .35); } .team[hidden] { display: none; }
+.teamhead { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 16px; background: var(--red); color: #fff; } .teamhead h2 { font-size: 32px; } .teamhead span { font-weight: 600; } .teamhead button { margin-left: auto; width: 44px; height: 44px; border: 0; background: none; font-size: 20px; }
+.team .hint { padding: 16px; }
+#teamList li { display: grid; grid-template-columns: 64px 1fr 36px; gap: 8px; align-items: center; padding: 8px 6px 8px 8px; border-bottom: 1px solid var(--line); } #teamList b { display: block; line-height: 1.2; overflow-wrap: break-word; } #teamList .type { font-size: 12px; padding: 3px 6px; }
+.pic { padding: 0; border: 0; background: none; border-radius: 6px; line-height: 0; } .drop { align-self: start; width: 36px; height: 36px; border: 0; background: none; color: var(--soft); } .pic:hover, .drop:hover, .level button:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.level { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-weight: 600; } .level button { flex: none; width: 30px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; } .level label { display: flex; align-items: center; gap: 4px; } .level input { width: 44px; height: 30px; padding: 0; text-align: center; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-weight: 600; appearance: textfield; } .level input::-webkit-inner-spin-button { appearance: none; }
+@media (min-width: 1100px) { .team-open { padding-right: 300px; } .team { box-shadow: none; } }
+
 /* Sections */
 .jump { display: flex; gap: 4px; overflow-x: auto; padding-block: 0; position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
 .jump button { flex: none; padding: 12px 14px; border: 0; background: none; color: var(--ink); font-weight: 600; } .jump button:first-child { margin-left: -14px; } .jump button:hover { color: var(--link); text-decoration: underline; }
@@ -98,7 +110,7 @@ h5 { margin: 0; font-size: 13px; font-weight: 600; color: var(--soft); } .battle
 .lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 28px 40px; margin-top: 18px; } .evo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 8px; } .evo > div { text-align: center; } .evo .mon { width: 112px; } .evo .type { margin: 1px; } .to { color: var(--soft); }
 .legend { display: flex; gap: 14px; align-items: center; } .legend .mon { flex: none; width: 112px; } .legend div { display: grid; gap: 6px; }
 .filters { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin: 18px 0; } .filters .field input, .filters .field select { width: 170px; } #dexCount { margin-left: auto; font-weight: 600; }
-.dex { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px 4px; } .dex .mon { width: 100%; } .dex .none { grid-column: 1 / -1; }
+.dex { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px 4px; } .dex .mon { width: 100%; } .dex .slot { display: flex; } .dex .none { grid-column: 1 / -1; }
 footer p { font-size: 14px; } footer a { color: #fff; }
 
 dialog { width: min(600px, calc(100vw - 24px)); max-height: 86vh; border: 0; border-radius: 10px; padding: 20px; background: var(--card); color: var(--ink); box-shadow: 0 20px 60px rgb(0 0 0 / .5); } dialog::backdrop { background: rgb(8 20 32 / .6); }
@@ -111,8 +123,8 @@ dialog form { float: right; } dialog form button { width: 44px; height: 44px; bo
 .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--line); margin: 8px 0; } .tabs button { min-height: 44px; padding: 0 12px; border: 0; background: none; font-weight: 600; color: var(--soft); border-bottom: 3px solid transparent; margin-bottom: -2px; } .tabs button[aria-selected=true] { color: var(--ink); border-color: var(--red); } .tabs small { font-weight: 400; }
 dialog table { width: 100%; border-collapse: collapse; font-size: 15px; } dialog th { text-align: start; font-size: 14px; color: var(--soft); font-weight: 600; } dialog th, dialog td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); } dialog td b { font-weight: 600; } dialog td small { display: block; font-size: 13px; color: var(--soft); line-height: 1.2; } dialog .num { text-align: end; font-variant-numeric: tabular-nums; } dialog .hint { margin-top: 8px; }
 @media (max-width: 520px) { dialog { padding: 14px; } .tree, .branch { flex-direction: column; } .kids { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 4px; align-items: start; } .how { width: 110px; } .how::after { content: "↓"; } .tabs button { padding: 0 8px; } }
-#toast { position: fixed; bottom: 24px; left: 50%; translate: -50% 80px; background: #16232e; color: #fff; padding: 12px 18px; border-radius: 6px; font-weight: 600; transition: translate .2s; z-index: 50; visibility: hidden; } #toast.on { translate: -50% 0; visibility: visible; }
+#toast { position: fixed; inset: auto auto 24px 50%; margin: 0; border: 0; width: max-content; max-width: calc(100vw - 32px); translate: -50% 0; background: #16232e; color: #fff; padding: 12px 18px; border-radius: 6px; font-weight: 600; transition: translate .2s; } @starting-style { #toast:popover-open { translate: -50% 80px; } }
 
 @media (max-width: 899px) { .stage { grid-template-columns: minmax(0, 1fr); } .actions { margin-left: 0; } }
-@media (max-width: 640px) { .steps li, .champ, .meets li { grid-template-columns: minmax(0, 1fr); } .bar .go { width: 100%; } .bar > .field { flex: 1; } .bar > .field select { flex: 1; width: 100%; } h2 { font-size: 38px; } }
+@media (max-width: 640px) { .steps li, .champ, .meets li { grid-template-columns: minmax(0, 1fr); } #toast { bottom: 80px; } .bar .go { width: 100%; } .bar > .field { flex: 1; } .bar > .field select { flex: 1; width: 100%; } h2 { font-size: 38px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

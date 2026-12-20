@@ -15,7 +15,7 @@ Or open `index.html` in a browser. There is nothing to install and no build step
 | `js/story.js` | Rival and villain battles: where they happen and how the teams grow |
 | `js/edits.js` | Randomising single parts of a region, and how those edits are written in links |
 | `js/draw.js` | Paints the map and the saved image |
-| `js/app.js`, `css/style.css` | The page |
+| `js/app.js`, `css/style.css` | The page, including the My team sidebar |
 | `js/data/pokemon.js`, `js/data/moves.js` | Pokémon data and learnsets, generated from PokéAPI |
 | `js/data/regions.js` | The 58 real-world inspirations |
 | `js/data/text.js` | Names, descriptions and personalities |
