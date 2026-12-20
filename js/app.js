@@ -16,17 +16,18 @@ const sprite = (id, size = 72) => `<img src="assets/sprites/${id}.png" alt="" wi
 // A die that rolls one part again; only shown while "Randomise parts" is on. Keys are explained in js/edits.js.
 const DIE = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="3"/><circle cx="6.5" cy="6.5" r="1.7"/><circle cx="13.5" cy="13.5" r="1.7"/><circle cx="13.5" cy="6.5" r="1.7"/><circle cx="6.5" cy="13.5" r="1.7"/></svg>';
 const die = (key, label, word = '') => region.rolls.has(key) ? `<button type="button" class="die${word ? ' wide' : ''}" data-roll="${key}" aria-label="Randomise ${esc(label)}" title="Randomise ${esc(label)}">${DIE}${word ? `<span>${esc(word)}</span>` : ''}</button>` : '';
+// Only goes where a Pokémon can be yours: wild ones, starters, the Pokédex and its popup. Not on other trainers' teams.
 const plus = id => `<button type="button" class="plus" data-add="${id}" aria-label="Add ${esc(region.nameOf(id))} to my team" title="Add to my team">+</button>`;
-const slot = (key, id, note, size, extra) => mon(id, note, size, extra, die(key, region.nameOf(id)));
-const mon = (id, note = '', size, extra = '', more = '') => `<span class="slot"><button type="button" class="mon" data-mon="${id}">${sprite(id, size)}<b>${esc(region.nameOf(id))}</b>${note ? `<small>${esc(note)}</small>` : ''}${extra ? `<small class="from">${esc(extra)}</small>` : ''}</button>${plus(id)}${more}</span>`;
+const slot = (key, id, note, size, extra, more = '') => mon(id, note, size, extra, more + die(key, region.nameOf(id)));
+const mon = (id, note = '', size, extra = '', more = '') => `<span class="slot"><button type="button" class="mon" data-mon="${id}">${sprite(id, size)}<b>${esc(region.nameOf(id))}</b>${note ? `<small>${esc(note)}</small>` : ''}${extra ? `<small class="from">${esc(extra)}</small>` : ''}</button>${more}</span>`;
 const party = (team, key) => `<div class="party">${team.map((m, i) => slot(`${key}.m${i}`, m.id, `Lv. ${m.level}`, 64)).join('')}${die(key + '.team', 'the whole team', 'Team')}</div>`;
-const starterRow = (note, size) => `<div class="party">${region.starters.map((id, i) => slot('S' + i, id, note, size)).join('')}</div>`;
+const starterRow = (note, size) => `<div class="party">${region.starters.map((id, i) => slot('S' + i, id, note, size, '', plus(id))).join('')}</div>`;
 const link = p => `<button type="button" class="link" data-place="${p.i}">${esc(p.name)}</button>`;
 const tag = p => `<span class="code ${look(p)}">${esc(p.code)}</span>`;
 const look = p => p.kind === 'league' ? 'league' : p.gym ? 'gym' : p.kind;
 const withMons = (text, ids) => esc(fill(text, { '': '\u0001' })).replace('\u0001', ids.map(id => `<button type="button" class="link" data-mon="${id}">${esc(region.nameOf(id))}</button>`).join(' or '));
 
-const wild = p => p.wild.length ? `<div class="wilds">${[...new Set(p.wild.map(w => w.how))].map(how => `<div class="wild"><h4>${esc(how)}</h4><div class="party">${p.wild.map((w, i) => w.how === how ? slot(`${p.key}.w${i}`, w.id, `${w.rate}%`, 64) : '').join('')}</div></div>`).join('')}${die(p.key + '.wild', 'all wild Pokémon here', 'All wild Pokémon')}</div>` : '';
+const wild = p => p.wild.length ? `<div class="wilds">${[...new Set(p.wild.map(w => w.how))].map(how => `<div class="wild"><h4>${esc(how)}</h4><div class="party">${p.wild.map((w, i) => w.how === how ? slot(`${p.key}.w${i}`, w.id, `${w.rate}%`, 64, '', plus(w.id)) : '').join('')}</div></div>`).join('')}${die(p.key + '.wild', 'all wild Pokémon here', 'All wild Pokémon')}</div>` : '';
 const notes = p => [
   p.gift && `<li><b>${p.gift.fossil ? 'Fossil' : 'Gift'}</b> ${withMons(p.gift.text, p.gift.ids)}${die(p.key + '.gift', 'this gift')}</li>`,
   p.special && `<li><b>One-off</b> ${withMons(p.special.text, [p.special.id])}${die(p.key + '.special', 'this encounter')}</li>`,
@@ -129,13 +130,13 @@ function renderDex() {
   const q = $('dexSearch').value.trim().toLowerCase(), type = $('dexType').value, final = $('dexFinal').checked;
   const list = region.pokedex.filter(e => region.nameOf(e.id).toLowerCase().includes(q) && (!type || region.typesOf(e.id).includes(type)) && (!final || (e.final && !e.legendary)));
   $('dexCount').textContent = list.length === region.pokedex.length ? `${list.length} Pokémon` : `${list.length} of ${region.pokedex.length}`;
-  patch($('dexList'), list.length ? list.map(e => `<li>${mon(e.id, `#${String(e.no).padStart(3, '0')}`, 72)}</li>`) : ['<li class="none">No Pokémon match.</li>']);
+  patch($('dexList'), list.length ? list.map(e => `<li>${mon(e.id, `#${String(e.no).padStart(3, '0')}`, 72, '', plus(e.id))}</li>`) : ['<li class="none">No Pokémon match.</li>']);
 }
 
 // The family as a tree, with the evolution condition on each arrow.
 function familyTree(id) {
   const family = region.family(id), kids = p => family.filter(f => RG.DEX.get(f).prev === p);
-  const node = p => `<div class="branch">${mon(p, p === id ? 'This one' : '', 72)}${kids(p).length ? `<div class="kids">${kids(p).map(k => `<div class="branch"><span class="how">${esc(RG.DEX.get(k).evolves)}</span>${node(k)}</div>`).join('')}</div>` : ''}</div>`;
+  const node = p => `<div class="branch">${mon(p, p === id ? 'This one' : '', 72, '', plus(p))}${kids(p).length ? `<div class="kids">${kids(p).map(k => `<div class="branch"><span class="how">${esc(RG.DEX.get(k).evolves)}</span>${node(k)}</div>`).join('')}</div>` : ''}</div>`;
   // Families with many branches read better top-down, with the parent always in view.
   return `<div class="tree${family.some(f => kids(f).length > 3) ? ' down' : ''}">${node(family[0])}</div>`;
 }
